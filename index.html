@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>每日习惯打卡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f5f7;
+    --card-bg: #ffffff;
+    --text-primary: #1d1d1f;
+    --text-secondary: #86868b;
+    --text-tertiary: #aeaeb2;
+    --accent: #34c759;
+    --accent-hover: #28a745;
+    --border: #e5e5ea;
+    --shadow: 0 2px 12px rgba(0,0,0,0.04), 0 1px 4px rgba(0,0,0,0.03);
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px 80px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { width: 100%; max-width: 480px; }
+  .header { margin-bottom: 28px; }
+  .header h1 { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; color: var(--text-primary); }
+  .header .date { font-size: 15px; color: var(--text-secondary); margin-top: 2px; font-weight: 450; }
+  .progress-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 20px 22px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .progress-header .label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+  .progress-header .count { font-size: 24px; font-weight: 650; color: var(--accent); letter-spacing: -0.01em; }
+  .progress-header .count .total { font-size: 16px; font-weight: 450; color: var(--text-tertiary); }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-bar .fill {
+    height: 100%; width: 0%; background: var(--accent); border-radius: 3px;
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .habit-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .habit-item {
+    background: var(--card-bg); border-radius: var(--radius-sm);
+    padding: 0 6px 0 16px; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 12px; min-height: 56px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .habit-item.done { opacity: 0.65; }
+  .habit-item.done .habit-name { text-decoration: line-through; color: var(--text-tertiary); }
+  .habit-item.removing { opacity: 0; transform: translateX(12px); }
+  .habit-name { flex: 1; font-size: 16px; font-weight: 450; color: var(--text-primary); padding: 14px 0; user-select: none; }
+  .habit-actions { display: flex; align-items: center; gap: 4px; }
+  .check-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border);
+    background: transparent; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; transition: all 0.2s ease; flex-shrink: 0; padding: 0;
+  }
+  .check-btn:hover { border-color: var(--accent); background: rgba(52,199,89,0.06); }
+  .check-btn.checked { background: var(--accent); border-color: var(--accent); }
+  .check-btn.checked svg { opacity: 1; }
+  .check-btn svg { opacity: 0; transition: opacity 0.15s ease; color: #fff; }
+  .check-btn:active { transform: scale(0.9); }
+  .delete-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: none; background: transparent;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: var(--text-tertiary); transition: all 0.2s ease; flex-shrink: 0; padding: 0; opacity: 0;
+  }
+  .habit-item:hover .delete-btn { opacity: 1; }
+  .delete-btn:hover { color: #ff3b30; background: rgba(255,59,48,0.08); }
+  .add-form { margin-top: 20px; display: flex; gap: 8px; }
+  .add-form input {
+    flex: 1; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 0 14px; height: 46px; font-size: 15px; font-family: inherit;
+    outline: none; background: var(--card-bg); color: var(--text-primary);
+    transition: border-color 0.2s ease;
+  }
+  .add-form input::placeholder { color: var(--text-tertiary); }
+  .add-form input:focus { border-color: var(--accent); }
+  .add-form button {
+    height: 46px; padding: 0 20px; border: none; border-radius: var(--radius-sm);
+    background: var(--accent); color: #fff; font-size: 15px; font-weight: 550;
+    cursor: pointer; transition: background 0.2s ease, transform 0.15s ease;
+    white-space: nowrap; font-family: inherit;
+  }
+  .add-form button:hover { background: var(--accent-hover); }
+  .add-form button:active { transform: scale(0.97); }
+  .empty-state { text-align: center; padding: 48px 20px 32px; color: var(--text-tertiary); }
+  .empty-state svg { margin-bottom: 12px; opacity: 0.5; }
+  .empty-state p { font-size: 15px; line-height: 1.5; }
+  @media (max-width: 480px) { body { padding: 28px 14px 60px; } .header h1 { font-size: 24px; } }
+</style>
+</head>
+<body>
+<div class="container" id="app">
+  <div class="header">
+    <h1>今日习惯</h1>
+    <div class="date" id="dateDisplay"></div>
+  </div>
+  <div class="progress-card">
+    <div class="progress-header">
+      <span class="label">完成进度</span>
+      <span class="count" id="progressCount">0 <span class="total">/ 0</span></span>
+    </div>
+    <div class="progress-bar">
+      <div class="fill" id="progressFill"></div>
+    </div>
+  </div>
+  <ul class="habit-list" id="habitList"></ul>
+  <div class="add-form">
+    <input type="text" id="habitInput" placeholder="添加新习惯，比如 运动" autocomplete="off" />
+    <button id="addBtn">添加</button>
+  </div>
+</div>
+
+<script>
+  function today() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatDateCN(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+    const parts = dateStr.split('-');
+    return `${parseInt(parts[1])}月${parseInt(parts[2])}日 星期${weekdays[d.getDay()]}`;
+  }
+
+  async function fetchHabits() {
+    const res = await fetch('/api/habits');
+    return res.json();
+  }
+
+  async function toggleHabit(habitId) {
+    await fetch('/api/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ habitId })
+    });
+    await render();
+  }
+
+  async function addHabit(name) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    await fetch('/api/habits', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: trimmed })
+    });
+    await render();
+  }
+
+  async function removeHabit(habitId) {
+    const item = document.querySelector(`[data-id="${habitId}"]`);
+    if (item) item.classList.add('removing');
+    setTimeout(async () => {
+      await fetch(`/api/habits/${habitId}`, { method: 'DELETE' });
+      await render();
+    }, 250);
+  }
+
+  async function render() {
+    const habits = await fetchHabits();
+    const todayStr = today();
+    const total = habits.length;
+    const doneCount = habits.filter(h => h.done).length;
+
+    document.getElementById('dateDisplay').textContent = formatDateCN(todayStr);
+    document.getElementById('progressCount').innerHTML = `${doneCount} <span class="total">/ ${total}</span>`;
+    document.getElementById('progressFill').style.width = total > 0 ? `${(doneCount / total) * 100}%` : '0%';
+
+    const list = document.getElementById('habitList');
+    if (habits.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          </svg>
+          <p>还没有习惯，添加一个开始打卡吧</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = habits.map(h => `
+      <li class="habit-item ${h.done ? 'done' : ''}" data-id="${h.id}">
+        <span class="habit-name">${escapeHtml(h.name)}</span>
+        <div class="habit-actions">
+          <button class="check-btn ${h.done ? 'checked' : ''}" data-action="toggle" data-id="${h.id}" aria-label="${h.done ? '取消完成' : '标记完成'}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </button>
+          <button class="delete-btn" data-action="delete" data-id="${h.id}" aria-label="删除习惯">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </li>`).join('');
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  document.getElementById('habitList').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    if (btn.dataset.action === 'toggle') toggleHabit(id);
+    else if (btn.dataset.action === 'delete') removeHabit(id);
+  });
+
+  document.getElementById('addBtn').addEventListener('click', async () => {
+    const input = document.getElementById('habitInput');
+    await addHabit(input.value);
+    input.value = '';
+    input.focus();
+  });
+
+  document.getElementById('habitInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('addBtn').click();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
